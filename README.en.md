@@ -12,9 +12,10 @@ The service regularly gets the weather where you are and writes it into the iGO 
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/main.png" width="240" alt="Main screen: weather, cards and details"><br>Weather</td>
-    <td align="center"><img src="docs/screenshots/start.png" width="240" alt="Main screen before the service starts"><br>Before start</td>
-    <td align="center"><img src="docs/screenshots/settings.png" width="240" alt="Settings"><br>Settings</td>
+    <td align="center"><img src="docs/screenshots/main.png" width="200" alt="Main screen: weather, cards and details"><br>Weather</td>
+    <td align="center"><img src="docs/screenshots/start.png" width="200" alt="Main screen before the service starts"><br>Before start</td>
+    <td align="center"><img src="docs/screenshots/settings.png" width="200" alt="Settings: the iGO folder and the system folder picker"><br>Settings</td>
+    <td align="center"><img src="docs/screenshots/help.png" width="200" alt="Help"><br>Help</td>
   </tr>
 </table>
 

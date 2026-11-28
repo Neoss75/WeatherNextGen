@@ -12,9 +12,10 @@ Android-сервис, который показывает текущую пог�
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/main.png" width="240" alt="Главный экран: погода, карточки и дополнительная информация"><br>Погода</td>
-    <td align="center"><img src="docs/screenshots/start.png" width="240" alt="Главный экран до запуска сервиса"><br>До запуска</td>
-    <td align="center"><img src="docs/screenshots/settings.png" width="240" alt="Настройки"><br>Настройки</td>
+    <td align="center"><img src="docs/screenshots/main.png" width="200" alt="Главный экран: погода, карточки и дополнительная информация"><br>Погода</td>
+    <td align="center"><img src="docs/screenshots/start.png" width="200" alt="Главный экран до запуска сервиса"><br>До запуска</td>
+    <td align="center"><img src="docs/screenshots/settings.png" width="200" alt="Настройки: папка iGO и системное окно выбора папок"><br>Настройки</td>
+    <td align="center"><img src="docs/screenshots/help.png" width="200" alt="Справка"><br>Справка</td>
   </tr>
 </table>
 
