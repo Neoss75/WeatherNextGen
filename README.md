@@ -1,10 +1,10 @@
 # Weather NextGen
 
+**Русский** · [English](README.en.md)
+
 Android-сервис, который показывает текущую погоду в навигаторе **iGO** (Primo, NextGen, Pioneer AVIC и другие сборки) через совместимый скин.
 
 Сервис периодически узнаёт погоду в точке, где вы находитесь, и записывает её в профиль iGO. Если скин передаёт координаты точки назначения маршрута, туда же записывается погода в пункте назначения.
-
-> *English:* an Android service that writes the current weather (and the weather at the route destination) into the iGO navigator profile, so a compatible skin can display it. Weather data comes from [Open-Meteo](https://open-meteo.com), no API key required. Android 5.0+.
 
 **Последняя версия: [2.1.1](https://github.com/Neoss75/WeatherNextGen/releases/tag/v2.1.1)** — скачать [WeatherNextGen-2.1.1.apk](https://github.com/Neoss75/WeatherNextGen/releases/download/v2.1.1/WeatherNextGen-2.1.1.apk) · [все версии](https://github.com/Neoss75/WeatherNextGen/releases)
 
