@@ -6,6 +6,8 @@ Android-сервис, который показывает текущую пог�
 
 > *English:* an Android service that writes the current weather (and the weather at the route destination) into the iGO navigator profile, so a compatible skin can display it. Weather data comes from [Open-Meteo](https://open-meteo.com), no API key required. Android 5.0+.
 
+**Последняя версия: [2.1.1](https://github.com/Neoss75/WeatherNextGen/releases/tag/v2.1.1)** — скачать [WeatherNextGen-2.1.1.apk](https://github.com/Neoss75/WeatherNextGen/releases/download/v2.1.1/WeatherNextGen-2.1.1.apk) · [все версии](https://github.com/Neoss75/WeatherNextGen/releases)
+
 ## Скриншоты
 
 <table>
@@ -40,8 +42,9 @@ Android-сервис, который показывает текущую пог�
 
 ## Установка и настройка
 
-1. Установите APK.
+1. Скачайте APK последней версии со [страницы релизов](https://github.com/Neoss75/WeatherNextGen/releases/latest) и установите его.
 2. Откройте **Настройки → Папка iGO** и выберите папку навигатора — ту, в которой лежит папка `save`. Например, `iGO_avic` на карте памяти.
+   На магнитолах без системного окна выбора папок (Android 10 и старше) программа попросит доступ к памяти и покажет найденные папки iGO; нужную можно указать и путём, например `/storage/sdcard1/iGO`. Есть ли окно на устройстве, видно в настройках, в пункте **«Системное окно выбора папок»**.
 3. Если хотите, чтобы навигатор запускался вместе с сервисом, включите **«Запускать iGO»** и выберите пакет своей сборки iGO.
 4. Нажмите **«Запустить сервис»** и разрешите доступ к местоположению и уведомлениям.
 
