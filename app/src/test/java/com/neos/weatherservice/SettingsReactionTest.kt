@@ -1,5 +1,6 @@
 package com.neos.weatherservice
 
+import com.neos.weatherservice.SettingsReaction.Clear
 import com.neos.weatherservice.SettingsReaction.Target
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,14 +30,16 @@ class SettingsReactionTest {
     }
 
     @Test fun `old folder is cleared when another one is chosen`() {
-        val old = Target("content://a", allProfiles = true)
-        assertEquals(old, SettingsReaction.toClear(old, Target("content://b", allProfiles = true)))
-        assertEquals(old, SettingsReaction.toClear(old, Target(null, allProfiles = true)))
+        val all = Target("content://a", allProfiles = true)
+        assertEquals(Clear("content://a", listOf("01", "02", "03", "04")),
+            SettingsReaction.toClear(all, Target("content://b", allProfiles = true)))
+        val one = Target("content://a", allProfiles = false)
+        assertEquals(Clear("content://a", listOf("01")), SettingsReaction.toClear(one, Target(null, allProfiles = false)))
     }
 
-    @Test fun `other profiles are cleared when writing to all of them is turned off`() {
-        val old = Target("content://a", allProfiles = true)
-        assertEquals(old, SettingsReaction.toClear(old, Target("content://a", allProfiles = false)))
+    @Test fun `turning off all profiles clears 02-04 and keeps 01`() {
+        assertEquals(Clear("content://a", listOf("02", "03", "04")),
+            SettingsReaction.toClear(Target("content://a", true), Target("content://a", false)))
     }
 
     @Test fun `nothing to clear otherwise`() {

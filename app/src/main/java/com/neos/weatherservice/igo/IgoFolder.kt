@@ -53,9 +53,8 @@ class IgoFolder(private val context: Context, treeUri: Uri) {
      * `userlists` folders of the profiles 01..04 that exist. With [create], a profile that has
      * no `userlists` folder yet gets one (iGO creates it only once a user list is saved).
      */
-    private fun userlists(allProfiles: Boolean, create: Boolean = false): List<DocumentFile> {
+    private fun userlists(names: List<String>, create: Boolean = false): List<DocumentFile> {
         val profiles = profiles() ?: return emptyList()
-        val names = if (allProfiles) listOf("01", "02", "03", "04") else listOf("01")
         return names.mapNotNull { name ->
             val profile = profiles.findFile(name)?.takeIf { it.isDirectory } ?: return@mapNotNull null
             profile.findFile(USERLISTS)?.takeIf { it.isDirectory }
@@ -71,11 +70,19 @@ class IgoFolder(private val context: Context, treeUri: Uri) {
     }
 
     /** Writes [text] as UTF-16 into [fileName] of profile 01, or of every profile. Returns files written. */
-    fun write(fileName: String, text: String, allProfiles: Boolean): Int {
+    fun write(fileName: String, text: String, allProfiles: Boolean): Int =
+        write(fileName, text, IgoFormat.profiles(allProfiles))
+
+    /**
+     * Writes [text] as UTF-16 into [fileName] of the given [profiles] ("01".."04") that exist.
+     * Empty [text] clears the files that are there and creates nothing. Returns files written.
+     */
+    fun write(fileName: String, text: String, profiles: List<String>): Int {
+        val clear = text.isEmpty()
         var written = 0
-        for (dir in userlists(allProfiles, create = true)) {
+        for (dir in userlists(profiles, create = !clear)) {
             try {
-                val file = dir.findFile(fileName) ?: createFile(dir, fileName) ?: continue
+                val file = dir.findFile(fileName) ?: (if (clear) null else createFile(dir, fileName)) ?: continue
                 // "wt" truncates the old content.
                 context.contentResolver.openOutputStream(file.uri, "wt")?.use {
                     it.write(text.toByteArray(Charsets.UTF_16))
@@ -100,7 +107,7 @@ class IgoFolder(private val context: Context, treeUri: Uri) {
 
     /** Reads a UTF-16 file from profile 01, or null if it is missing or empty. */
     fun read(fileName: String): String? {
-        val file = userlists(false).firstOrNull()?.findFile(fileName) ?: return null
+        val file = userlists(IgoFormat.profiles(false)).firstOrNull()?.findFile(fileName) ?: return null
         return try {
             context.contentResolver.openInputStream(file.uri)?.use {
                 it.readBytes().toString(Charsets.UTF_16)

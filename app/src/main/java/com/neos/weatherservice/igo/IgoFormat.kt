@@ -11,6 +11,12 @@ object IgoFormat {
     const val DESTINATION_WEATHER_FILE = "weather_fin.txt"
     const val DESTINATION_COORDS_FILE = "coordinates_fin.txt"
 
+    /** iGO profile folders the weather can be written to. */
+    val ALL_PROFILES = listOf("01", "02", "03", "04")
+
+    /** Profile 01 only, or all of them. */
+    fun profiles(all: Boolean): List<String> = if (all) ALL_PROFILES else ALL_PROFILES.take(1)
+
     fun temperature(w: CurrentWeather): String =
         w.temperature.roundToInt().toString() + if (w.units == Units.METRIC) "°C" else "°F"
 

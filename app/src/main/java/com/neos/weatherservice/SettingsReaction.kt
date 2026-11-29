@@ -1,5 +1,7 @@
 package com.neos.weatherservice
 
+import com.neos.weatherservice.igo.IgoFormat
+
 /** How the running service reacts to a change on the settings screen. Pure logic, unit-tested. */
 object SettingsReaction {
 
@@ -18,15 +20,19 @@ object SettingsReaction {
     /** True if [key] should wake the destination loop. */
     fun wakesDestination(key: String?) = key in DESTINATION_KEYS
 
+    /** Profiles of an iGO folder to clear. */
+    data class Clear(val folder: String, val profiles: List<String>)
+
     /**
      * Files that would be left with stale weather when the target changes from [old] to [new]:
-     * the old folder when another one is chosen, or profiles 02–04 when writing to all of them is
-     * turned off (clearing all four is fine: profile 01 is rewritten right after). Null if none.
+     * every profile written in the old folder when another one is chosen, or profiles 02–04 when
+     * writing to all of them is turned off. Profile 01 then keeps its weather until the next
+     * update, even if that fails. Null if nothing is left behind.
      */
-    fun toClear(old: Target, new: Target): Target? = when {
+    fun toClear(old: Target, new: Target): Clear? = when {
         old.folder == null -> null
-        old.folder != new.folder -> old
-        old.allProfiles && !new.allProfiles -> old
+        old.folder != new.folder -> Clear(old.folder, IgoFormat.profiles(old.allProfiles))
+        old.allProfiles && !new.allProfiles -> Clear(old.folder, IgoFormat.ALL_PROFILES - IgoFormat.profiles(false).toSet())
         else -> null
     }
 }
