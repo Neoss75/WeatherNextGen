@@ -6,7 +6,7 @@ An Android service that shows the current weather in the **iGO** navigator (Prim
 
 The service regularly gets the weather where you are and writes it into the iGO profile. If the skin passes the coordinates of the route destination, the weather there is written too.
 
-**Latest version: [2.1.1](https://github.com/Neoss75/WeatherNextGen/releases/tag/v2.1.1)** — download [WeatherNextGen-2.1.1.apk](https://github.com/Neoss75/WeatherNextGen/releases/download/v2.1.1/WeatherNextGen-2.1.1.apk) · [all versions](https://github.com/Neoss75/WeatherNextGen/releases)
+**Latest version: [2.1.2](https://github.com/Neoss75/WeatherNextGen/releases/tag/v2.1.2)** — download [WeatherNextGen-2.1.2.apk](https://github.com/Neoss75/WeatherNextGen/releases/download/v2.1.2/WeatherNextGen-2.1.2.apk) · [all versions](https://github.com/Neoss75/WeatherNextGen/releases)
 
 ## Screenshots
 
@@ -80,6 +80,12 @@ You need JDK 17 and the Android SDK (platform 35).
 ```
 
 The APK appears in `app/build/outputs/apk/debug/`. For a release build, set your own signing config in `app/build.gradle.kts`.
+
+## What's new in 2.1.2
+
+- **Changing the units or writing to all profiles takes effect at once:** the current and destination weather are rewritten without waiting for the next update or a new route.
+- **Clearing the files when the service stops** can no longer wipe fresh weather if the service is started again right away.
+- **English interface:** the menu item is called “Help” instead of “About”.
 
 ## What's new in 2.1.1
 

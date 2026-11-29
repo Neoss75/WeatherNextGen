@@ -33,6 +33,12 @@ class Prefs(context: Context) {
         get() = sp.getString(KEY_PACKAGE, null)
         set(value) = sp.edit().putString(KEY_PACKAGE, value).apply()
 
+    fun registerListener(l: SharedPreferences.OnSharedPreferenceChangeListener) =
+        sp.registerOnSharedPreferenceChangeListener(l)
+
+    fun unregisterListener(l: SharedPreferences.OnSharedPreferenceChangeListener) =
+        sp.unregisterOnSharedPreferenceChangeListener(l)
+
     companion object {
         /**
          * Storage volume and path of a folder picked with the system folder picker:

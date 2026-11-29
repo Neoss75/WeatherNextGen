@@ -6,7 +6,7 @@ Android-сервис, который показывает текущую пог�
 
 Сервис периодически узнаёт погоду в точке, где вы находитесь, и записывает её в профиль iGO. Если скин передаёт координаты точки назначения маршрута, туда же записывается погода в пункте назначения.
 
-**Последняя версия: [2.1.1](https://github.com/Neoss75/WeatherNextGen/releases/tag/v2.1.1)** — скачать [WeatherNextGen-2.1.1.apk](https://github.com/Neoss75/WeatherNextGen/releases/download/v2.1.1/WeatherNextGen-2.1.1.apk) · [все версии](https://github.com/Neoss75/WeatherNextGen/releases)
+**Последняя версия: [2.1.2](https://github.com/Neoss75/WeatherNextGen/releases/tag/v2.1.2)** — скачать [WeatherNextGen-2.1.2.apk](https://github.com/Neoss75/WeatherNextGen/releases/download/v2.1.2/WeatherNextGen-2.1.2.apk) · [все версии](https://github.com/Neoss75/WeatherNextGen/releases)
 
 ## Скриншоты
 
@@ -78,6 +78,12 @@ Android-сервис, который показывает текущую пог�
 ```
 
 APK появится в `app/build/outputs/apk/debug/`. Для release-сборки задайте свою подпись в `app/build.gradle.kts`.
+
+## Что изменилось в 2.1.2
+
+- **Смена единиц или записи во все профили применяется сразу:** текущая погода и погода в пункте назначения переписываются, не дожидаясь следующего обновления или нового маршрута.
+- **Очистка файлов при остановке сервиса** больше не может стереть свежую погоду, если сервис сразу запустили снова.
+- **Английский интерфейс:** пункт меню называется «Help» вместо «About».
 
 ## Что изменилось в 2.1.1
 

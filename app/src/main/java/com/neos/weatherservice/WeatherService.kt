@@ -9,12 +9,14 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.media.MediaPlayer
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
@@ -28,12 +30,12 @@ import com.neos.weatherservice.igo.IgoFolder
 import com.neos.weatherservice.igo.IgoFormat
 import com.neos.weatherservice.weather.CurrentWeather
 import com.neos.weatherservice.weather.OpenMeteo
+import com.neos.weatherservice.weather.Units
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -65,7 +67,19 @@ class WeatherService : Service() {
     private lateinit var locationManager: LocationManager
     private var started = false
     private var lastLocation: Location? = null
-    private var lastDestination: Pair<Double, Double>? = null
+    private val destinationRequests = Channel<Unit>(Channel.CONFLATED)
+
+    /** What weather_fin.txt was last written for; a change of any part rewrites it. */
+    private data class DestinationKey(val coords: Pair<Double, Double>?, val units: Units, val allProfiles: Boolean, val folder: Uri?)
+    private var lastDestination: DestinationKey? = null
+
+    /** Settings that change what is written to the files: rewrite them right away. */
+    private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key in OUTPUT_KEYS) {
+            refreshRequests.trySend(Unit)
+            destinationRequests.trySend(Unit)
+        }
+    }
 
     private val locationListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
@@ -128,6 +142,7 @@ class WeatherService : Service() {
                 this, screenReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF),
                 ContextCompat.RECEIVER_NOT_EXPORTED,
             )
+            prefs.registerListener(prefsListener)
             scope.launch { currentWeatherLoop() }
             scope.launch { destinationLoop() }
         }
@@ -139,13 +154,20 @@ class WeatherService : Service() {
         if (started) {
             locationManager.removeUpdates(locationListener)
             unregisterReceiver(screenReceiver)
+            prefs.unregisterListener(prefsListener)
             // Clear the files so the skin does not show stale weather after the service stops.
+            // Queued on the same serial dispatcher as every other write, so a service started
+            // again right away writes its fresh weather only after this.
             val folder = folder()
             val all = prefs.allProfiles
-            Thread {
-                folder?.write(IgoFormat.WEATHER_FILE, "", all)
-                folder?.write(IgoFormat.DESTINATION_WEATHER_FILE, "", all)
-            }.start()
+            if (folder != null) cleanupScope.launch {
+                try {
+                    folder.write(IgoFormat.WEATHER_FILE, "", all)
+                    folder.write(IgoFormat.DESTINATION_WEATHER_FILE, "", all)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Cannot clear the weather files", e)
+                }
+            }
         }
         _status.value = Status(running = false)
         super.onDestroy()
@@ -199,10 +221,10 @@ class WeatherService : Service() {
         val place = withContext(Dispatchers.IO) { WeatherText.place(this@WeatherService, loc.latitude, loc.longitude) }
         val line = IgoFormat.currentLine(weather, description)
         val folder = folder()
-        val written = withContext(Dispatchers.IO) { folder?.write(IgoFormat.WEATHER_FILE, line, prefs.allProfiles) ?: 0 }
+        val written = withContext(fileIo) { folder?.write(IgoFormat.WEATHER_FILE, line, prefs.allProfiles) ?: 0 }
         Log.d(TAG, "weather.txt <- $line ($written files)")
         val error = if (written > 0) null else {
-            when (val p = withContext(Dispatchers.IO) { folder?.problem() }) {
+            when (val p = withContext(fileIo) { folder?.problem() }) {
                 is IgoFolder.Problem.Missing -> getString(R.string.status_folder_missing, p.path)
                 else -> getString(R.string.status_no_folder) // no folder chosen, or access lost
             }
@@ -227,27 +249,30 @@ class WeatherService : Service() {
     private suspend fun destinationLoop() {
         while (scope.isActive) {
             updateDestinationWeather()
-            delay(DESTINATION_POLL_MS)
+            withTimeoutOrNull(DESTINATION_POLL_MS) { destinationRequests.receive() }
         }
     }
 
     private suspend fun updateDestinationWeather() {
         val folder = folder() ?: return
-        val text = withContext(Dispatchers.IO) { folder.read(IgoFormat.DESTINATION_COORDS_FILE) }
+        val text = withContext(fileIo) { folder.read(IgoFormat.DESTINATION_COORDS_FILE) }
         val dest = text?.let(IgoFormat::parseCoordinates)
-        if (dest == lastDestination) return
+        val units = prefs.units
+        val allProfiles = prefs.allProfiles
+        val key = DestinationKey(dest, units, allProfiles, prefs.igoFolder)
+        if (key == lastDestination) return
         if (dest == null) {
-            withContext(Dispatchers.IO) { folder.write(IgoFormat.DESTINATION_WEATHER_FILE, "", prefs.allProfiles) }
-            lastDestination = null
+            withContext(fileIo) { folder.write(IgoFormat.DESTINATION_WEATHER_FILE, "", allProfiles) }
+            lastDestination = key
             return
         }
         try {
-            val weather = withContext(Dispatchers.IO) { OpenMeteo.fetch(dest.first, dest.second, prefs.units) }
+            val weather = withContext(Dispatchers.IO) { OpenMeteo.fetch(dest.first, dest.second, units) }
             val place = withContext(Dispatchers.IO) { WeatherText.place(this@WeatherService, dest.first, dest.second) }
             val line = IgoFormat.destinationLine(weather, place)
-            withContext(Dispatchers.IO) { folder.write(IgoFormat.DESTINATION_WEATHER_FILE, line, prefs.allProfiles) }
+            withContext(fileIo) { folder.write(IgoFormat.DESTINATION_WEATHER_FILE, line, allProfiles) }
             Log.d(TAG, "weather_fin.txt <- $line")
-            lastDestination = dest // only after success, so a failure is retried on the next poll
+            lastDestination = key // only after success, so a failure is retried on the next poll
         } catch (e: IOException) {
             Log.w(TAG, "Destination weather failed", e)
         }
@@ -305,6 +330,11 @@ class WeatherService : Service() {
         private const val LOCATION_MIN_DISTANCE_M = 200f
         private const val DESTINATION_POLL_MS = 30_000L
         private const val ACTION_REFRESH = "com.neos.weatherservice.REFRESH"
+        private val OUTPUT_KEYS = setOf(Prefs.KEY_UNITS, Prefs.KEY_ALL_PROFILES, Prefs.KEY_FOLDER)
+
+        /** All reads and writes of the iGO files go one at a time, in order, across services. */
+        private val fileIo = Dispatchers.IO.limitedParallelism(1)
+        private val cleanupScope = CoroutineScope(SupervisorJob() + fileIo)
 
         private val _status = MutableStateFlow(Status())
         val status: StateFlow<Status> = _status.asStateFlow()
