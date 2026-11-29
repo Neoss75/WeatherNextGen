@@ -6,7 +6,7 @@ An Android service that shows the current weather in the **iGO** navigator (Prim
 
 The service regularly gets the weather where you are and writes it into the iGO profile. If the skin passes the coordinates of the route destination, the weather there is written too.
 
-**Latest version: [2.1.2](https://github.com/Neoss75/WeatherNextGen/releases/tag/v2.1.2)** — download [WeatherNextGen-2.1.2.apk](https://github.com/Neoss75/WeatherNextGen/releases/download/v2.1.2/WeatherNextGen-2.1.2.apk) · [all versions](https://github.com/Neoss75/WeatherNextGen/releases)
+**Latest version: [2.1.3](https://github.com/Neoss75/WeatherNextGen/releases/tag/v2.1.3)** — download [WeatherNextGen-2.1.3.apk](https://github.com/Neoss75/WeatherNextGen/releases/download/v2.1.3/WeatherNextGen-2.1.3.apk) · [all versions](https://github.com/Neoss75/WeatherNextGen/releases)
 
 ## Screenshots
 
@@ -80,6 +80,13 @@ You need JDK 17 and the Android SDK (platform 35).
 ```
 
 The APK appears in `app/build/outputs/apk/debug/`. For a release build, set your own signing config in `app/build.gradle.kts`.
+
+## What's new in 2.1.3
+
+- **A new update interval takes effect at once,** not after the previous wait ends.
+- **Changing the iGO folder on the fly:** the weather in the old folder is cleared, so the previous navigator does not show stale data. If the folder is changed while the weather is downloading, the result does not end up in the old folder.
+- **Turning off writing to all profiles** clears profiles 02–04, while profile 01 keeps its weather even if the next update fails.
+- Clearing the files no longer creates empty `userlists` folders.
 
 ## What's new in 2.1.2
 
