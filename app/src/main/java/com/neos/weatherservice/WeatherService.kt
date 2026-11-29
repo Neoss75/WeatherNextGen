@@ -73,11 +73,34 @@ class WeatherService : Service() {
     private data class DestinationKey(val coords: Pair<Double, Double>?, val units: Units, val allProfiles: Boolean, val folder: Uri?)
     private var lastDestination: DestinationKey? = null
 
-    /** Settings that change what is written to the files: rewrite them right away. */
+    /** Where the files were last written, to clear them when the folder or profiles change. */
+    private var target = SettingsReaction.Target(null, false)
+
+    /** Settings that change what is written, or when: act on them right away. */
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key in OUTPUT_KEYS) {
-            refreshRequests.trySend(Unit)
-            destinationRequests.trySend(Unit)
+        val now = currentTarget()
+        SettingsReaction.toClear(target, now)?.let(::clearFiles)
+        target = now
+        if (SettingsReaction.wakesCurrent(key)) refreshRequests.trySend(Unit)
+        if (SettingsReaction.wakesDestination(key)) destinationRequests.trySend(Unit)
+    }
+
+    private fun currentTarget() = SettingsReaction.Target(prefs.igoFolder?.toString(), prefs.allProfiles)
+
+    /**
+     * Empties both weather files in [where]. Queued on the same serial dispatcher as every other
+     * write, so anything written after this call (by this or a newly started service) comes later.
+     */
+    private fun clearFiles(where: SettingsReaction.Target) {
+        val uri = where.folder?.let(Uri::parse) ?: return
+        val folder = IgoFolder(applicationContext, uri)
+        cleanupScope.launch {
+            try {
+                folder.write(IgoFormat.WEATHER_FILE, "", where.allProfiles)
+                folder.write(IgoFormat.DESTINATION_WEATHER_FILE, "", where.allProfiles)
+            } catch (e: Exception) {
+                Log.w(TAG, "Cannot clear the weather files", e)
+            }
         }
     }
 
@@ -142,6 +165,7 @@ class WeatherService : Service() {
                 this, screenReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF),
                 ContextCompat.RECEIVER_NOT_EXPORTED,
             )
+            target = currentTarget()
             prefs.registerListener(prefsListener)
             scope.launch { currentWeatherLoop() }
             scope.launch { destinationLoop() }
@@ -155,19 +179,9 @@ class WeatherService : Service() {
             locationManager.removeUpdates(locationListener)
             unregisterReceiver(screenReceiver)
             prefs.unregisterListener(prefsListener)
-            // Clear the files so the skin does not show stale weather after the service stops.
-            // Queued on the same serial dispatcher as every other write, so a service started
-            // again right away writes its fresh weather only after this.
-            val folder = folder()
-            val all = prefs.allProfiles
-            if (folder != null) cleanupScope.launch {
-                try {
-                    folder.write(IgoFormat.WEATHER_FILE, "", all)
-                    folder.write(IgoFormat.DESTINATION_WEATHER_FILE, "", all)
-                } catch (e: Exception) {
-                    Log.w(TAG, "Cannot clear the weather files", e)
-                }
-            }
+            // Clear the files so the skin does not show stale weather after the service stops;
+            // a service started again right away writes its fresh weather only after this.
+            clearFiles(currentTarget())
         }
         _status.value = Status(running = false)
         super.onDestroy()
@@ -330,7 +344,6 @@ class WeatherService : Service() {
         private const val LOCATION_MIN_DISTANCE_M = 200f
         private const val DESTINATION_POLL_MS = 30_000L
         private const val ACTION_REFRESH = "com.neos.weatherservice.REFRESH"
-        private val OUTPUT_KEYS = setOf(Prefs.KEY_UNITS, Prefs.KEY_ALL_PROFILES, Prefs.KEY_FOLDER)
 
         /** All reads and writes of the iGO files go one at a time, in order, across services. */
         private val fileIo = Dispatchers.IO.limitedParallelism(1)
